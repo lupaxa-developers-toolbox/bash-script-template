@@ -20,7 +20,7 @@ prereq_out="$("${TMP}/prereq.sh" 2>&1)"
 prereq_rc=$?
 set -e
 [[ "${prereq_rc}" -eq 1 ]] || fail "missing prereq must exit 1"
-printf '%s\n' "${prereq_out}" | grep -q 'definitely-missing-bst-cmd' || fail "missing prereq must name the command"
+grep -q 'definitely-missing-bst-cmd' <<< "${prereq_out}" || fail "missing prereq must name the command"
 
 if [[ "${EUID}" -ne 0 ]]; then
     cp "${SCRIPT}" "${TMP}/root.sh"
@@ -35,14 +35,14 @@ if [[ "${EUID}" -ne 0 ]]; then
     root_rc=$?
     set -e
     [[ "${root_rc}" -eq 1 ]] || fail "ROOT_ONLY=true as non-root must exit 1"
-    printf '%s\n' "${root_out}" | grep -qi 'root' || fail "ROOT_ONLY failure must mention root"
+    grep -qi 'root' <<< "${root_out}" || fail "ROOT_ONLY failure must mention root"
 fi
 
 plain="$("${SCRIPT}" --help)"
-printf '%s\n' "${plain}" | grep -q $'\033' && fail "redirected --help must not contain colour escapes"
+grep -q $'\033' <<< "${plain}" && fail "redirected --help must not contain colour escapes"
 
 nocolor="$(NO_COLOR=1 "${SCRIPT}" --help)"
-printf '%s\n' "${nocolor}" | grep -q $'\033' && fail "NO_COLOR=1 must not emit colour escapes"
+grep -q $'\033' <<< "${nocolor}" && fail "NO_COLOR=1 must not emit colour escapes"
 
 # Rewrite wrapper so it calls notify with a literal backslash-n.
 awk '
@@ -55,7 +55,7 @@ chmod +x "${TMP}/notify.sh"
 set +e
 notify_out="$("${TMP}/notify.sh" 2>&1 >/dev/null)"
 set -e
-printf '%s\n' "${notify_out}" | grep -F -q 'keep\nslashes' || fail "notify must keep backslash-n literal"
+grep -F -q 'keep\nslashes' <<< "${notify_out}" || fail "notify must keep backslash-n literal"
 
 cp "${SCRIPT}" "${TMP}/rollback-fail.sh"
 chmod +x "${TMP}/rollback-fail.sh"
@@ -94,7 +94,7 @@ fail_out="$("${TMP}/rollback-fail.sh" 2>&1)"
 fail_rc=$?
 set -e
 [[ "${fail_rc}" -ne 0 ]] || fail "wrapper false must fail"
-printf '%s\n' "${fail_out}" | grep -q 'ROLLBACK_RAN' || fail "rollback must run on failure"
+grep -q 'ROLLBACK_RAN' <<< "${fail_out}" || fail "rollback must run on failure"
 
 cp "${SCRIPT}" "${TMP}/rollback-ok.sh"
 chmod +x "${TMP}/rollback-ok.sh"
@@ -126,7 +126,7 @@ EOF
 mv "${TMP}/rollback-ok-with-probe.sh" "${TMP}/rollback-ok.sh"
 chmod +x "${TMP}/rollback-ok.sh"
 ok_out="$("${TMP}/rollback-ok.sh" 2>&1)"
-printf '%s\n' "${ok_out}" | grep -q 'ROLLBACK_RAN' && fail "rollback must not run on success"
+grep -q 'ROLLBACK_RAN' <<< "${ok_out}" && fail "rollback must not run on success"
 
 cp "${SCRIPT}" "${TMP}/rollback-cmdsub.sh"
 chmod +x "${TMP}/rollback-cmdsub.sh"
